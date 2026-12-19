@@ -10,6 +10,28 @@
 #include "NVMData.h"
 #include "DynamicData.h"
 
+//for Parsing the XML and atomic for dual use of variable
+#include <string>
+#include <atomic>
+TaskHandle_t frequencyTaskHandle = nullptr;
+
+
+// prefenition
+std::atomic<float> frequency{-1.0f};
+std::atomic<bool> fetching{false};
+
+double frequenzIndexing();
+
+void frequencyTask(void* parameter) {
+    while (true) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        frequency = frequenzIndexing();
+        fetching = false;
+    }
+
+}
+
 WebPage webPage;
 
 #define PIN_WS2812B 2
@@ -17,13 +39,8 @@ WebPage webPage;
 
 // LED array and other variables
 CRGB leds[NUM_PIXELS];
-int counter = 1;
-int scndcounter = 36;
-int thrdcounter = 72;
-int fourcounter = 108;
-int fithcounter = 143;
 
-// scale a reference index (designed for 144 pixels) to the current NUM_PIXELS
+// scale a reference index (designed for 144 (base value) pixels) to the current NUM_PIXELS
 static int scaled_index(int referenceIndex) {
 const int base = 144; // original reference length
 int v = (NUM_PIXELS * referenceIndex + base/2) / base;
@@ -32,14 +49,21 @@ if (v > NUM_PIXELS - 1) v = NUM_PIXELS - 1;
 return v;
 }
 
+int counter = scaled_index(1);
+int scndcounter = scaled_index(36);
+int thrdcounter = scaled_index(72);
+int fourcounter = scaled_index(108);
+int fithcounter = scaled_index(143);
+const int customColorOffset = scaled_index(5);
+
 int c11 = scaled_index(20);
 int c12 = scaled_index(40);
 int c13 = scaled_index(60);
 int c14 = scaled_index(84);
 int c17 = scaled_index(104);
 int c18 = scaled_index(124);
-//scaling ended
 
+const int Numpix = scaled_index(144);
 
 //Light variables (setup for the scenes)
 int randomNum = 0;
@@ -52,7 +76,6 @@ bool phase1 = false;
 
 //defined Time and Delays
 static const int delayTime_ms = 5;
-static const int SECONDS_1 = 200;
 static const int SECONDS_10 = 2000;
 
 void checkNetworkSet() {
@@ -120,7 +143,53 @@ void setup() {
   Serial.println("NetName: "+  NVMData::get().GetNetName());
   setupWiFi();
   webPage.Init();
+  xTaskCreate(
+    frequencyTask,
+    "FrequencyTask",
+    8192,
+    nullptr,
+    1,
+    &frequencyTaskHandle
+);
 }
+
+
+double frequenzIndexing() {
+    if (WiFi.status() != WL_CONNECTED)
+        return -1;
+
+    WiFiClientSecure client;
+    client.setInsecure();
+
+    HTTPClient http;
+
+    if (!http.begin(client,
+        "https://dat.netzfrequenzmessung.de:9080/frequenz.xml"))
+        return -1;
+
+    http.setConnectTimeout(2000);
+    http.setTimeout(2000);
+
+    if (http.GET() != 200) {
+        http.end();
+        return -1;
+    }
+
+    String response = http.getString();
+    http.end();
+
+    int start = response.indexOf("<f>");
+    int end = response.indexOf("</f>");
+
+    if (start == -1 || end <= start + 3)
+        return -1;
+
+    double value = response.substring(start + 3, end).toDouble();
+
+    return value > 0 ? value : -1;
+}
+
+
 
 void twoPhaseLights() {
   if(phase1&&counterended){
@@ -156,6 +225,7 @@ void twoPhaseLights() {
     endcounter = 0;
   }
 }
+
 
 void lightStripTrafficAdvisor() {
 
@@ -269,23 +339,30 @@ void lightStripTrafficAdvisor() {
 }
 
 void warpCoreMode() {
-  leds[counter-1] = CRGB::Black;
-  leds[counter] = CRGB(DynamicData::get().red, DynamicData::get().green, DynamicData::get().blue);
-  leds[fithcounter-1] = CRGB::Black;
-  leds[fithcounter] = CRGB(DynamicData::get().red, DynamicData::get().green, DynamicData::get().blue);
-  leds[thrdcounter-1] = CRGB::Black;
-  leds[thrdcounter] = CRGB(DynamicData::get().red, DynamicData::get().green, DynamicData::get().blue);
-  leds[fourcounter-1] = CRGB::Black;
-  leds[fourcounter] = CRGB(DynamicData::get().red, DynamicData::get().green, DynamicData::get().blue);
+  static int warpCorePhase = 0; 
+  const int waveCount = scaled_index(4); // number of waves
+  const int spatialScale = (waveCount * 256U) / NUM_PIXELS;
+  const int gapThreshold = 88;
+
+  for(int pixel = 0; pixel < NUM_PIXELS; pixel++) {
+    const int pulse = sin8(pixel * spatialScale + warpCorePhase);
+    if(pulse < gapThreshold) {
+      leds[pixel] = CRGB::Black;
+    }
+    else {
+      CRGB color = blend(CRGB(0, 12, 72), CRGB(0, 135, 255), pulse);
+      if(pulse > 220) {
+        color = blend(color, CRGB(200, 245, 255), (pulse - 220) * 7);
+      }
+      leds[pixel] = color;
+    }
+  }
 
   FastLED.setBrightness(DynamicData::get().brightness);
   
   FastLED.show();
   if(counterended) {
-    counter++;
-    fithcounter++;
-    thrdcounter++;
-    fourcounter++;
+    warpCorePhase += spatialScale;
     counterended = false;
   }
 
@@ -294,31 +371,12 @@ void warpCoreMode() {
     counterended = true;
     endcounter = 0;
   }
-
-  if(counter > NUM_PIXELS-1) {
-    leds[counter-1] = CRGB::Black;
-    counter = 1;
-  }
-
-  if(fithcounter > NUM_PIXELS-1) {
-    leds[fithcounter-1] = CRGB::Black;
-    fithcounter = 1;
-  }
-  if(thrdcounter > NUM_PIXELS-1) {
-    leds[thrdcounter-1] = CRGB::Black;
-    thrdcounter = 1;
-  }
-
-  if(fourcounter > NUM_PIXELS-1) {
-    leds[fourcounter-1] = CRGB::Black;
-    fourcounter = 1;
-  }
 }
 
 void twoPhaseLightCustomColor() {
   if(phase1&&counterended){
-    leds[c12-5] = leds[c14-5] = leds[c18-5] = CRGB::Black;
-    leds[c11-5] = leds[c13-5] = leds[c17-5] = CRGB(DynamicData::get().red,DynamicData::get().green,DynamicData::get().blue);
+    leds[c12-customColorOffset] = leds[c14-customColorOffset] = leds[c18-customColorOffset] = CRGB::Black;
+    leds[c11-customColorOffset] = leds[c13-customColorOffset] = leds[c17-customColorOffset] = CRGB(DynamicData::get().red,DynamicData::get().green,DynamicData::get().blue);
     FastLED.setBrightness(DynamicData::get().brightness);
     phase1 = false;
     counterended = false;
@@ -336,7 +394,7 @@ void twoPhaseLightCustomColor() {
 
   if(counterhasended){
     leds[c11] = leds[c12] = leds[c13] = leds[c14] = leds[c17] = leds[c18]  = CRGB::Black;
-    leds[c11-5] = leds[c12-5] = leds[c13-5] = leds[c14-5] = leds[c17-5] = leds[c18-5]  = CRGB::Black;
+    leds[c11-customColorOffset] = leds[c12-customColorOffset] = leds[c13-customColorOffset] = leds[c14-customColorOffset] = leds[c17-customColorOffset] = leds[c18-customColorOffset]  = CRGB::Black;
   }
 
   FastLED.show(); 
@@ -685,6 +743,51 @@ void SmoothHueChange() {
     hue++;
   }
 }
+
+void FrequenzToLight() {
+  float Hz = frequency.load();
+  if (Hz < 0) {
+    fill_solid(leds, Numpix, CRGB::Black);
+    fill_solid(leds, Numpix/2, CRGB::Red);
+  }
+  else if (Hz > 0 && (Hz > 50.2 || Hz < 49.8)) {
+    fill_solid(leds, Numpix, CRGB::Red);
+    counter += 1;
+  }
+  
+  
+  if (counter >= 25) {
+    fill_solid(leds, Numpix, CRGB::Black);
+    counter = 0;
+  }
+
+  float hz = frequency.load();
+
+fill_solid(leds, Numpix, CRGB::Black);
+
+if (hz > 0) {
+    int position = map(
+        round(hz * 1000),
+        49800, 50200,
+        0, Numpix - 1
+    );
+
+    position = constrain(position, 0, Numpix - 1);
+
+    if (hz < 49.9) {
+        fill_solid(leds, position, CRGB::Red);
+    } else if (hz > 50.1) {
+        fill_solid(leds, position, CRGB::Blue);
+    } else {
+        leds[position] = CRGB::Green;
+    }
+}
+
+FastLED.setBrightness(DynamicData::get().brightness);
+FastLED.show();
+  
+}
+
 /* http://192.168.54.147/change?scene=0&red=0&green=0&blue=0&waittime=2&brightness=150 Ref. in README.md && scenes esp32.txt */
 void loop() {
   checkNetworkSet();
@@ -703,9 +806,16 @@ void loop() {
   switch (DynamicData::get().scene)
   {
 
+    // TODO: fix this and get it secure 
+    /* 
+   if(DynamicData::get().lockout == true) {
+      offline();
+      break;
+    }
+    */
 
   case 0:
-    lightStripTrafficAdvisor();
+    allOn();
     break;
 
   case 1:
@@ -729,7 +839,7 @@ void loop() {
     break;
   
   case 6:
-    allOn();
+    lightStripTrafficAdvisor();
     break;
   
   case 7:
@@ -783,7 +893,11 @@ void loop() {
   case 19:
     SmoothHueChange();
     break;
-
+    
+    case 20:
+    FrequenzToLight();
+    break;
+    
   default:
     offline();
     break;

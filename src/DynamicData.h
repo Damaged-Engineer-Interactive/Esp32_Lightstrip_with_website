@@ -13,6 +13,7 @@ private:
     unsigned int errorCounter = 0;
     String errorMessageHist[numberOfErrorMessageHist];
     int errorMessagePointer = 0;
+    int LockoutKey = 0;
 public:
     static DynamicData& get()
     {
