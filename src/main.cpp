@@ -751,6 +751,7 @@ void FrequenzToLight() {
   if (lastHz != Hz) {
     lastHz = Hz;
     timecounter = 0;
+    
     if (Hz < 0) {
       fill_solid(leds, NUM_PIXELS, CRGB::Black);
       fill_solid(leds, NUM_PIXELS/2, CRGB::Red);
