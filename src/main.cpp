@@ -19,6 +19,7 @@ TaskHandle_t frequencyTaskHandle = nullptr;
 // prefenition
 std::atomic<float> frequency{-1.0f};
 std::atomic<bool> fetching{false};
+std::atomic<float> lastHz{-1.0f};
 
 double frequenzIndexing();
 
@@ -62,8 +63,6 @@ int c13 = scaled_index(60);
 int c14 = scaled_index(84);
 int c17 = scaled_index(104);
 int c18 = scaled_index(124);
-
-const int Numpix = scaled_index(144);
 
 //Light variables (setup for the scenes)
 int randomNum = 0;
@@ -745,32 +744,31 @@ void SmoothHueChange() {
 }
 
 void FrequenzToLight() {
+  fill_solid(leds, NUM_PIXELS, CRGB::Black);
+  leds[NUM_PIXELS/2] = CRGB::White;
   float Hz = frequency.load();
   if (Hz < 0) {
-    fill_solid(leds, Numpix, CRGB::Black);
-    fill_solid(leds, Numpix/2, CRGB::Red);
+    fill_solid(leds, NUM_PIXELS, CRGB::Black);
+    fill_solid(leds, NUM_PIXELS/2, CRGB::Red);
   }
   else if (Hz > 0 && (Hz > 50.2 || Hz < 49.8)) {
-    fill_solid(leds, Numpix, CRGB::Red);
+    fill_solid(leds, NUM_PIXELS, CRGB::Red);
     counter += 1;
   }
   
-  
   if (counter >= 25) {
-    fill_solid(leds, Numpix, CRGB::Black);
+    fill_solid(leds, NUM_PIXELS, CRGB::Black);
     counter = 0;
   }
-
-
 
   if (hz > 0) {
     int position = map(
         round(hz * 1000),
         49800, 50200,
-        0, Numpix - 1
+        0, NUM_PIXELS - 1
     );
 
-    position = constrain(position, 0, Numpix - 1);
+    position = constrain(position, 0, NUM_PIXELS - 1);
 
     if (hz < 49.9) {
         fill_solid(leds, position, CRGB::Red);
@@ -805,7 +803,7 @@ void loop() {
   {
 
     // TODO: fix this and get it secure 
-    /* 
+    /*
    if(DynamicData::get().lockout == true) {
       offline();
       break;
@@ -893,7 +891,10 @@ void loop() {
     break;
     
   case 20:
-    FrequenzToLight();
+    if(lastHz != frequency.load()) {
+      lastHz = frequency.load();
+      FrequenzToLight();
+    }
     break;
     
   default:
