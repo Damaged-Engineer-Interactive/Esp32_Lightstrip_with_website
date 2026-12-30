@@ -761,11 +761,9 @@ void FrequenzToLight() {
     counter = 0;
   }
 
-  float hz = frequency.load();
 
-fill_solid(leds, Numpix, CRGB::Black);
 
-if (hz > 0) {
+  if (hz > 0) {
     int position = map(
         round(hz * 1000),
         49800, 50200,
@@ -894,7 +892,7 @@ void loop() {
     SmoothHueChange();
     break;
     
-    case 20:
+  case 20:
     FrequenzToLight();
     break;
     
