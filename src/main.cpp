@@ -770,12 +770,14 @@ void FrequenzToLight() {
 
     position = constrain(position, 0, NUM_PIXELS - 1);
 
-    if (Hz < 49.9) {
-        fill_solid(leds, position, CRGB::Red);
-    } else if (Hz > 50.1) {
+    if (Hz < 49.95) {
+        fill_solid(leds, position, CRGB::Yellow);
+    } else if (Hz > 50.05) {
         fill_solid(leds, position, CRGB::Blue);
+    } else if(Hz > 49.9 || Hz < 50.1) {
+      fill_solid(leds, position, CRGB::Red);
     } else {
-        leds[position] = CRGB::Green;
+        fill_solid(leds, position, CRGB::Green);
     }
 }
 
