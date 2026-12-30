@@ -55,6 +55,7 @@ int scndcounter = scaled_index(36);
 int thrdcounter = scaled_index(72);
 int fourcounter = scaled_index(108);
 int fithcounter = scaled_index(143);
+int timecounter = 0;
 const int customColorOffset = scaled_index(5);
 
 int c11 = scaled_index(20);
@@ -747,38 +748,47 @@ void FrequenzToLight() {
   fill_solid(leds, NUM_PIXELS, CRGB::Black);
   leds[NUM_PIXELS/2] = CRGB::White;
   float Hz = frequency.load();
-  if (Hz < 0) {
-    fill_solid(leds, NUM_PIXELS, CRGB::Black);
-    fill_solid(leds, NUM_PIXELS/2, CRGB::Red);
-  }
-  else if (Hz > 0 && (Hz > 50.2 || Hz < 49.8)) {
-    fill_solid(leds, NUM_PIXELS, CRGB::Red);
-    counter += 1;
+  if (lastHz != Hz) {
+    lastHz = Hz;
+    timecounter = 0;
+    if (Hz < 0) {
+      fill_solid(leds, NUM_PIXELS, CRGB::Black);
+      fill_solid(leds, NUM_PIXELS/2, CRGB::Red);
+    }
+    else if (Hz > 0 && (Hz > 50.2 || Hz < 49.8)) {
+      fill_solid(leds, NUM_PIXELS, CRGB::Red);
+      counter += 1;
+    }
+    
+    if (counter >= 25) {
+      fill_solid(leds, NUM_PIXELS, CRGB::Black);
+      counter = 0;
+    }
+
+    if (Hz > 0) {
+      int position = map(
+          round(Hz * 1000),
+          49800, 50200,
+          0, NUM_PIXELS - 1
+      );
+
+      position = constrain(position, 0, NUM_PIXELS - 1);
+
+      if (Hz < 49.95) {
+          fill_solid(leds, position, CRGB::Yellow);
+      } else if (Hz > 50.05) {
+          fill_solid(leds, position, CRGB::Blue);
+      } else if(Hz > 49.9 || Hz < 50.1) {
+        fill_solid(leds, position, CRGB::Red);
+      } else {
+          fill_solid(leds, position, CRGB::Green);
+      }
+    } else if (lastHz == Hz) {timecounter++;}
+  if(timecounter >= 3500 && counterended == false) {
+    Hz = -1;
+    counterended = true;
   }
   
-  if (counter >= 25) {
-    fill_solid(leds, NUM_PIXELS, CRGB::Black);
-    counter = 0;
-  }
-
-  if (Hz > 0) {
-    int position = map(
-        round(Hz * 1000),
-        49800, 50200,
-        0, NUM_PIXELS - 1
-    );
-
-    position = constrain(position, 0, NUM_PIXELS - 1);
-
-    if (Hz < 49.95) {
-        fill_solid(leds, position, CRGB::Yellow);
-    } else if (Hz > 50.05) {
-        fill_solid(leds, position, CRGB::Blue);
-    } else if(Hz > 49.9 || Hz < 50.1) {
-      fill_solid(leds, position, CRGB::Red);
-    } else {
-        fill_solid(leds, position, CRGB::Green);
-    }
 }
 
 FastLED.setBrightness(DynamicData::get().brightness);
