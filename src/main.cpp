@@ -761,18 +761,18 @@ void FrequenzToLight() {
     counter = 0;
   }
 
-  if (hz > 0) {
+  if (Hz > 0) {
     int position = map(
-        round(hz * 1000),
+        round(Hz * 1000),
         49800, 50200,
         0, NUM_PIXELS - 1
     );
 
     position = constrain(position, 0, NUM_PIXELS - 1);
 
-    if (hz < 49.9) {
+    if (Hz < 49.9) {
         fill_solid(leds, position, CRGB::Red);
-    } else if (hz > 50.1) {
+    } else if (Hz > 50.1) {
         fill_solid(leds, position, CRGB::Blue);
     } else {
         leds[position] = CRGB::Green;
