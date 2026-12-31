@@ -699,9 +699,15 @@ void FrequencyToLight(){
 
   if(lastHz != Hz){
     //Update the Lightstrip to the position
+    if(Hz <= 0){
+      fill_solid(leds, NUM_PIXELS, CRGB::Red);
+    }
+    //TODO: Add more switches and setpoints in a different color.
+    // underproducing => Yellow then Red, Overproducing => Blue then Red, Normal => Green (????)
+    //TODO: Add this
   }
   else{
-    timerCounter++;
+    timerCounter++; //used for Timeout
   }
 
   if(timerCounter >= 10000){
