@@ -37,6 +37,7 @@ The implemented scenes are:
 17. `FarlightsHeadLight` — constant brighter white headlight
 18. `HazardLightFast` — faster hazard flashing pattern
 19. `SmoothHueChange` — smooth hue sweep across the strip
+20. `FrequencyToLight`- takes the German Frequency from ` dat.netzfrequenzmessung.de:9080/frequenz.xml ` and converts it to a position on the Lightstrip -> White is the middle (≈50 Hz)
 
 ## Other Values
 
@@ -44,6 +45,14 @@ Any scene number outside the range falls back to offine() which is also used for
 
 ## Notes
 
-- `brightness` and `waittime` are adjustable in the app and affect the scene behavior.
+- `brightness` and `waittime` are adjustable in the website and affect the scene behavior.
 - `red`, `green`, and `blue` values are used for custom-color scenes.
 - The strip length is currently set to 144 LEDs by default, but can be changed in `src/main.cpp` by editing `NUM_PIXELS`.
+
+## Notes for case 20
+- When frequency is over 49.95 and under 50.05 the light will be green
+- Under 49.95 to 49.90 it will be yellow
+- Over 50.05 to 50.1 it will be blue
+- Over 50.1 or under 49.9 it will be red
+- The light will move when the freuqency is changing
+- When the whole strip is Red it has not yet received a value or has timed out

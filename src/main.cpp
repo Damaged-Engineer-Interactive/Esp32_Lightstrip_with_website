@@ -34,6 +34,7 @@ int scndcounter = scaled_index(36);
 int thrdcounter = scaled_index(72);
 int fourcounter = scaled_index(108);
 int fithcounter = scaled_index(143);
+int timecounter = 0;
 const int customColorOffset = scaled_index(5);
 
 int c11 = scaled_index(20);
@@ -42,8 +43,6 @@ int c13 = scaled_index(60);
 int c14 = scaled_index(84);
 int c17 = scaled_index(104);
 int c18 = scaled_index(124);
-
-const int Numpix = scaled_index(144);
 
 //Light variables (setup for the scenes)
 int randomNum = 0;
@@ -697,7 +696,7 @@ void loop() {
   {
 
     // TODO: fix this and get it secure 
-    /* 
+    /*
    if(DynamicData::get().lockout == true) {
       offline();
       break;
