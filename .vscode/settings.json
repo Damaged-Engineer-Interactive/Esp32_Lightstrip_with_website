@@ -1,7 +1,5 @@
 {
     "C_Cpp.errorSquiggles": "enabled",
-    "cmake.sourceDirectory": "/var/home/aariion/Documents/Github/Esp32_Lightstrip_with_website/curl",
     "git.alwaysSignOff": true,
     "git.postCommitCommand": "push"
-
 }

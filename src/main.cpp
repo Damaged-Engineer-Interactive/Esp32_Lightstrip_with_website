@@ -10,28 +10,7 @@
 #include "NVMData.h"
 #include "DynamicData.h"
 
-//for Parsing the XML and atomic for dual use of variable
-#include <string>
-#include <atomic>
-TaskHandle_t frequencyTaskHandle = nullptr;
 
-
-// prefenition
-std::atomic<float> frequency{-1.0f};
-std::atomic<bool> fetching{false};
-std::atomic<float> lastHz{-1.0f};
-
-double frequenzIndexing();
-
-void frequencyTask(void* parameter) {
-    while (true) {
-        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-
-        frequency = frequenzIndexing();
-        fetching = false;
-    }
-
-}
 
 WebPage webPage;
 
@@ -143,53 +122,7 @@ void setup() {
   Serial.println("NetName: "+  NVMData::get().GetNetName());
   setupWiFi();
   webPage.Init();
-  xTaskCreate(
-    frequencyTask,
-    "FrequencyTask",
-    8192,
-    nullptr,
-    1,
-    &frequencyTaskHandle
-);
 }
-
-
-double frequenzIndexing() {
-    if (WiFi.status() != WL_CONNECTED)
-        return -1;
-
-    WiFiClientSecure client;
-    client.setInsecure();
-
-    HTTPClient http;
-
-    if (!http.begin(client,
-        "https://dat.netzfrequenzmessung.de:9080/frequenz.xml"))
-        return -1;
-
-    http.setConnectTimeout(2000);
-    http.setTimeout(2000);
-
-    if (http.GET() != 200) {
-        http.end();
-        return -1;
-    }
-
-    String response = http.getString();
-    http.end();
-
-    int start = response.indexOf("<f>");
-    int end = response.indexOf("</f>");
-
-    if (start == -1 || end <= start + 3)
-        return -1;
-
-    double value = response.substring(start + 3, end).toDouble();
-
-    return value > 0 ? value : -1;
-}
-
-
 
 void twoPhaseLights() {
   if(phase1&&counterended){
@@ -744,59 +677,6 @@ void SmoothHueChange() {
   }
 }
 
-void FrequenzToLight() {
-  fill_solid(leds, NUM_PIXELS, CRGB::Black);
-  leds[NUM_PIXELS/2] = CRGB::White;
-  float Hz = frequency.load();
-  if (lastHz != Hz) {
-    lastHz = Hz;
-    timecounter = 0;
-    
-    if (Hz < 0) {
-      fill_solid(leds, NUM_PIXELS, CRGB::Black);
-      fill_solid(leds, NUM_PIXELS/2, CRGB::Red);
-    }
-    else if (Hz > 0 && (Hz > 50.2 || Hz < 49.8)) {
-      fill_solid(leds, NUM_PIXELS, CRGB::Red);
-      counter += 1;
-    }
-    
-    if (counter >= 25) {
-      fill_solid(leds, NUM_PIXELS, CRGB::Black);
-      counter = 0;
-    }
-
-    if (Hz > 0) {
-      int position = map(
-          round(Hz * 1000),
-          49800, 50200,
-          0, NUM_PIXELS - 1
-      );
-
-      position = constrain(position, 0, NUM_PIXELS - 1);
-
-      if (Hz < 49.95) {
-          fill_solid(leds, position, CRGB::Yellow);
-      } else if (Hz > 50.05) {
-          fill_solid(leds, position, CRGB::Blue);
-      } else if(Hz > 49.9 || Hz < 50.1) {
-        fill_solid(leds, position, CRGB::Red);
-      } else {
-          fill_solid(leds, position, CRGB::Green);
-      }
-    } else if (lastHz == Hz) {timecounter++;}
-  if(timecounter >= 3500 && counterended == false) {
-    Hz = -1;
-    counterended = true;
-  }
-  
-}
-
-FastLED.setBrightness(DynamicData::get().brightness);
-FastLED.show();
-  
-}
-
 /* http://192.168.54.147/change?scene=0&red=0&green=0&blue=0&waittime=2&brightness=150 Ref. in README.md && scenes esp32.txt */
 void loop() {
   checkNetworkSet();
@@ -903,13 +783,7 @@ void loop() {
     SmoothHueChange();
     break;
     
-  case 20:
-    if(lastHz != frequency.load()) {
-      lastHz = frequency.load();
-      FrequenzToLight();
-    }
-    break;
-    
+
   default:
     offline();
     break;
