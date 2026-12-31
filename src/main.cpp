@@ -44,6 +44,13 @@ int c14 = scaled_index(84);
 int c17 = scaled_index(104);
 int c18 = scaled_index(124);
 
+//timer variable
+int timerCounter = 0;
+
+//Atomic to use them in more than one function safely
+std::atomic<int> Hz; //current Hz
+std::atomic<int> lastHz; //Last pulled Hz for comparing
+
 //Light variables (setup for the scenes)
 int randomNum = 0;
 int endcounter = 0;
@@ -159,6 +166,12 @@ void twoPhaseLights() {
   }
 }
 
+int FrequencyFetching(){
+  //! Temp setup (always returns -1)
+
+  return -1;
+
+}
 
 void lightStripTrafficAdvisor() {
 
@@ -676,6 +689,28 @@ void SmoothHueChange() {
     hue++;
   }
 }
+
+void FrequencyToLight(){
+  //TODO: Add Logic
+  //! Add fetching logic
+  int Hz = FrequencyFetching();
+  int lastHz = Hz;
+  
+
+  if(lastHz != Hz){
+    //Update the Lightstrip to the position
+  }
+  else{
+    timerCounter++;
+  }
+
+  if(timerCounter >= 10000){
+    //Timed out aka didnt get a response for 10 seconds.
+    //! could happen if we get the same Hz for 10 senconds (unlikely)
+    Hz = -1;
+  }
+}
+
 
 /* http://192.168.54.147/change?scene=0&red=0&green=0&blue=0&waittime=2&brightness=150 Ref. in README.md && scenes esp32.txt */
 void loop() {
