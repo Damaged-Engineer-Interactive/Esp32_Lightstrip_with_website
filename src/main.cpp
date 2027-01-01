@@ -728,7 +728,17 @@ void FrequencyToLight(){
         //fill_solid(leds, POSITION, CRGB::Red);
         //! too add
       }
+      /* //! idea
+          int frequencyIndexing(float hz) {
+        constexpr float minHz = 49.9f;
+        constexpr float maxHz = 50.1f;
     
+        float position = (hz - minHz) / (maxHz - minHz);
+    
+        return constrain(roundf(position * (NUM_LEDS - 1)),
+                         0, NUM_LEDS - 1);
+    }
+      */
     }
     //TODO: Change setpoints
     leds[NUM_PIXELS/2] = CRGB::White; //White LED on the middle for ~50 Hz
