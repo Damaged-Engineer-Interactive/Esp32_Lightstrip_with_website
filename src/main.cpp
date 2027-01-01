@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <FastLED.h>
 
+#include <atomic>
+
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClient.h>
@@ -48,8 +50,8 @@ int c18 = scaled_index(124);
 int timerCounter = 0;
 
 //Atomic to use them in more than one function safely
-std::atomic<int> Hz; //current Hz
-std::atomic<int> lastHz; //Last pulled Hz for comparing
+std::atomic<int> Hz {0}; //current Hz
+std::atomic<int> lastHz {0}; //Last pulled Hz for comparing
 
 //Light variables (setup for the scenes)
 int randomNum = 0;
@@ -704,7 +706,7 @@ void FrequencyToLight(){
     }
     //TODO: Add more switches and setpoints in a different color.
     // underproducing => Yellow then Red, Overproducing => Blue then Red, Normal => Green (????)
-    //TODO: Add this
+
   }
   else{
     timerCounter++; //used for Timeout
