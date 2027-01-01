@@ -47,7 +47,7 @@ int c17 = scaled_index(104);
 int c18 = scaled_index(124);
 
 //timer variable
-int timerCounter = 0;
+int timeoutTimer = 0;
 
 //Atomic to use them in more than one function safely
 std::atomic<int> Hz {0}; //current Hz
@@ -701,20 +701,48 @@ void FrequencyToLight(){
 
   if(lastHz != Hz){
     //Update the Lightstrip to the position
-    if(Hz <= 0){
+    if(Hz <= -1){
       fill_solid(leds, NUM_PIXELS, CRGB::Red);
     }
+
+    //TODO: Add position calculation
+
+    else {
+      if(Hz < 49.90) {
+        //fill_solid(leds, POSITION, CRGB::Red);
+        //! too add
+      }
+      else if (Hz < 49.95) {
+        //fill_solid(leds, POSITION, CRGB::yellow);
+        //! to add
+      }
+      else if (Hz >=49.95 && Hz <= 50.05) {
+        //fill_solid(leds, POSITION, CRGB::green);
+        //! too add ; another color is perfectly around 50 Hz?;
+      }
+      else if (Hz > 50.05) {
+        //fill_solid(leds, POSITION, CRGB::Blue);
+        //! too add
+      } 
+      else if (Hz > 50.10) {
+        //fill_solid(leds, POSITION, CRGB::Red);
+        //! too add
+      }
+    
+    }
+    //TODO: Change setpoints
+    leds[NUM_PIXELS/2] = CRGB::White; //White LED on the middle for ~50 Hz
     //TODO: Add more switches and setpoints in a different color.
     // underproducing => Yellow then Red, Overproducing => Blue then Red, Normal => Green (????)
 
   }
   else{
-    timerCounter++; //used for Timeout
+    timeoutTimer++; //used for Timeout (duh)
   }
 
-  if(timerCounter >= 10000){
-    //Timed out aka didnt get a response for 10 seconds.
-    //! could happen if we get the same Hz for 10 senconds (unlikely)
+  if(timeoutTimer >= 10000){
+    //called if timed out whic means no change in lightstrip commanded for 10 seconds
+    //! could happen if we get the same Hz for 10 senconds aka 3,5 refreshes (unlikely)
     Hz = -1;
   }
 }
